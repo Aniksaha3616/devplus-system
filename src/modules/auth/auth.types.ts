@@ -28,3 +28,11 @@ export interface PublicUser {
   created_at: Date;
   updated_at: Date;
 }
+
+
+export interface AuthenticatedUser {
+  id: number;
+  name: string;
+  role: UserRole;
+}
+
