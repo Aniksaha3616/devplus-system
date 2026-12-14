@@ -3,7 +3,9 @@ import type { RequestHandler } from "express";
 import type { ParamsDictionary } from "express-serve-static-core";
 
 import { registerUser } from "./auth.service";
+import { loginUser } from "./auth.service";
 
+import type { LoginRequestBody } from "./auth.types";
 import type {
   SignupRequestBody,
   UserRole
@@ -117,6 +119,83 @@ export const signup: RequestHandler<
       success: false,
       message: "Internal server error",
       errors: "User registration failed"
+    });
+  }
+};
+
+export const login: RequestHandler<
+  ParamsDictionary,
+  unknown,
+  LoginRequestBody
+> = async (req, res): Promise<void> => {
+
+  const body = req.body ?? {};
+
+  const email =
+    typeof body.email === "string"
+      ? body.email.trim().toLowerCase()
+      : "";
+
+  const password =
+    typeof body.password === "string"
+      ? body.password
+      : "";
+
+  const errors: Record<string, string> = {};
+
+  // Validate email
+  if (!email) {
+    errors.email = "Email is required";
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = "Please provide a valid email address";
+  }
+
+  // Validate password
+  if (!password) {
+    errors.password = "Password is required";
+  }
+
+  if (Object.keys(errors).length > 0) {
+    res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors
+    });
+
+    return;
+  }
+
+  try {
+
+    const result = await loginUser(email, password);
+
+    if (!result) {
+      res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+        errors: null
+      });
+
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Login successful",
+      data: {
+        token: result.token,
+        user: result.user
+      }
+    });
+
+  } catch (error) {
+
+    console.error("Login error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+      errors: "Login failed"
     });
   }
 };

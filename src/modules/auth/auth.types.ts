@@ -8,6 +8,11 @@ export interface SignupRequestBody {
   role?: unknown;
 }
 
+export interface LoginRequestBody {
+  email?: unknown;
+  password?: unknown;
+}
+
 export interface RegisterUserInput {
   name: string;
   email: string;
