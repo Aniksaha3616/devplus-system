@@ -2,6 +2,8 @@
 import express from "express";
 import cors from "cors";
 
+import authRoutes from "./modules/auth/auth.routes";
+
 const app = express();
 
 // Middleware
@@ -16,5 +18,8 @@ app.get("/", (_req, res) => {
     data: null
   });
 });
+
+// Authentication routes
+app.use("/api/auth", authRoutes);
 
 export default app;
