@@ -298,3 +298,19 @@ export const updateIssue = async (
 
   return result.rows[0] ?? null;
 };
+
+
+export const deleteIssue = async (
+  id: number
+): Promise<boolean> => {
+  const result = await pool.query<{ id: number }>(
+    `
+      DELETE FROM issues
+      WHERE id = $1
+      RETURNING id
+    `,
+    [id]
+  );
+
+  return result.rows.length > 0;
+};

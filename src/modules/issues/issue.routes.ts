@@ -1,6 +1,8 @@
 
 import { Router } from "express";
-
+import {
+  deleteIssueController
+} from "./issue.controller";
 import { authenticate } from "../../middleware/auth.middleware";
 
 import {
@@ -22,3 +24,8 @@ router.patch("/:id", authenticate, updateIssueController);
 
 
 export default router;
+router.delete(
+  "/:id",
+  authenticate,
+  deleteIssueController
+);

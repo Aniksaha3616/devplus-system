@@ -1,6 +1,6 @@
 
 import type { RequestHandler } from "express";
-
+import { deleteIssue as deleteIssueService } from "./issue.service";
 import {
   createIssue as createIssueService,
   getAllIssues as getAllIssuesService,
@@ -526,6 +526,82 @@ export const updateIssueController: RequestHandler<
       success: false,
       message: "Internal server error",
       errors: "Issue update failed"
+    });
+  }
+};
+
+export const deleteIssueController: RequestHandler<
+  { id: string }
+> = async (req, res): Promise<void> => {
+
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+      errors: "Please log in first"
+    });
+    return;
+  }
+
+  if (req.user.role !== "maintainer") {
+    res.status(403).json({
+      success: false,
+      message: "Forbidden",
+      errors: "Only maintainers can delete issues"
+    });
+    return;
+  }
+
+  const idRaw = req.params.id;
+
+  if (!/^[1-9]\d*$/.test(idRaw)) {
+    res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: {
+        id: "Issue ID must be a positive integer"
+      }
+    });
+    return;
+  }
+
+  const id = Number(idRaw);
+
+  if (!Number.isSafeInteger(id)) {
+    res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: {
+        id: "Issue ID is too large"
+      }
+    });
+    return;
+  }
+
+  try {
+    const deleted = await deleteIssueService(id);
+
+    if (!deleted) {
+      res.status(404).json({
+        success: false,
+        message: "Not found",
+        errors: "Issue not found"
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Issue deleted successfully"
+    });
+
+  } catch (error) {
+    console.error("Delete issue error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+      errors: "Failed to delete issue"
     });
   }
 };
