@@ -1,10 +1,17 @@
+
 import type { UserRole } from "../auth/auth.types";
+
+
 export type IssueType = "bug" | "feature_request";
 
 export type IssueStatus =
   | "open"
   | "in_progress"
   | "resolved";
+
+export type IssueSort = "newest" | "oldest";
+
+
 
 export interface CreateIssueRequestBody {
   title?: unknown;
@@ -19,6 +26,7 @@ export interface CreateIssueInput {
   reporterId: number;
 }
 
+
 export interface Issue {
   id: number;
   title: string;
@@ -30,7 +38,6 @@ export interface Issue {
   updated_at: Date;
 }
 
-export type IssueSort = "newest" | "oldest";
 
 export interface IssueReporter {
   id: number;
@@ -41,6 +48,7 @@ export interface IssueReporter {
 export type IssueListItem = Omit<Issue, "reporter_id"> & {
   reporter: IssueReporter | null;
 };
+
 
 export interface GetIssuesFilters {
   sort: IssueSort;
