@@ -3,14 +3,14 @@ import express from "express";
 import cors from "cors";
 
 import authRoutes from "./modules/auth/auth.routes";
+import issueRoutes from "./modules/issues/issue.routes";
 
 const app = express();
 
-// Middleware
+
 app.use(cors());
 app.use(express.json());
 
-// Root route
 app.get("/", (_req, res) => {
   res.status(200).json({
     success: true,
@@ -19,7 +19,10 @@ app.get("/", (_req, res) => {
   });
 });
 
-// Authentication routes
+
 app.use("/api/auth", authRoutes);
+
+
+app.use("/api/issues", issueRoutes);
 
 export default app;
