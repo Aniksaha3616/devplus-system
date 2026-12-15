@@ -1,4 +1,4 @@
-
+import type { UserRole } from "../auth/auth.types";
 export type IssueType = "bug" | "feature_request";
 
 export type IssueStatus =
@@ -28,4 +28,29 @@ export interface Issue {
   reporter_id: number;
   created_at: Date;
   updated_at: Date;
+}
+
+export type IssueSort = "newest" | "oldest";
+
+export interface IssueReporter {
+  id: number;
+  name: string;
+  role: UserRole;
+}
+
+export type IssueListItem = Omit<Issue, "reporter_id"> & {
+  reporter: IssueReporter | null;
+};
+
+export interface GetIssuesFilters {
+  sort: IssueSort;
+  type?: IssueType;
+  status?: IssueStatus;
+  limit: number;
+  offset: number;
+}
+
+export interface GetIssuesResult {
+  issues: IssueListItem[];
+  totalCount: number;
 }
