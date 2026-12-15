@@ -62,3 +62,15 @@ export interface GetIssuesResult {
   issues: IssueListItem[];
   totalCount: number;
 }
+
+export interface UpdateIssueRequestBody {
+  title?: unknown;
+  description?: unknown;
+  type?: unknown;
+}
+
+export interface UpdateIssueInput {
+  title?: string;
+  description?: string;
+  type?: IssueType;
+}

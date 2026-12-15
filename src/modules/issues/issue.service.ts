@@ -8,16 +8,12 @@ import type {
   Issue,
   IssueListItem,
   IssueReporter,
+  UpdateIssueInput,
 } from "./issue.types";
-
-// ==========================================
-// CREATE ISSUE
-// ==========================================
 
 export const createIssue = async (
   input: CreateIssueInput
 ): Promise<Issue | null> => {
-
   const reporterResult = await pool.query<{ id: number }>(
     `SELECT id
      FROM users
@@ -62,18 +58,9 @@ export const createIssue = async (
   return issue;
 };
 
-
-// ==========================================
-// GET ALL ISSUES
-// Filtering, Sorting, Pagination, Total Count
-// ==========================================
-
 export const getAllIssues = async (
   filters: GetIssuesFilters
 ): Promise<GetIssuesResult> => {
-
-  // Step 1: Build dynamic WHERE conditions
-
   const conditions: string[] = [];
   const filterValues: string[] = [];
 
@@ -92,9 +79,6 @@ export const getAllIssues = async (
       ? `WHERE ${conditions.join(" AND ")}`
       : "";
 
-
-  // Step 2: Get total count before pagination
-
   const countResult = await pool.query<{ total_count: number }>(
     `
       SELECT COUNT(*)::int AS total_count
@@ -106,14 +90,8 @@ export const getAllIssues = async (
 
   const totalCount = countResult.rows[0]?.total_count ?? 0;
 
-
-  // Step 3: Determine sorting direction
-
   const sortDirection =
     filters.sort === "oldest" ? "ASC" : "DESC";
-
-
-  // Step 4: Prepare pagination values
 
   const issueValues: Array<string | number> = [
     ...filterValues,
@@ -123,9 +101,6 @@ export const getAllIssues = async (
 
   const limitPosition = filterValues.length + 1;
   const offsetPosition = filterValues.length + 2;
-
-
-  // Step 5: Fetch issues
 
   const issueResult = await pool.query<Issue>(
     `
@@ -149,9 +124,6 @@ export const getAllIssues = async (
 
   const issueRows = issueResult.rows;
 
-
-  // Step 6: Handle empty results
-
   if (issueRows.length === 0) {
     return {
       issues: [],
@@ -159,15 +131,9 @@ export const getAllIssues = async (
     };
   }
 
-
-  // Step 7: Collect unique reporter IDs
-
   const reporterIds = [
     ...new Set(issueRows.map((issue) => issue.reporter_id)),
   ];
-
-
-  // Step 8: Fetch reporter information separately
 
   const reporterResult = await pool.query<IssueReporter>(
     `
@@ -178,18 +144,12 @@ export const getAllIssues = async (
     [reporterIds]
   );
 
-
-  // Step 9: Create reporter lookup map
-
   const reporterMap = new Map<number, IssueReporter>(
     reporterResult.rows.map((reporter) => [
       reporter.id,
       reporter,
     ])
   );
-
-
-  // Step 10: Combine issue and reporter information
 
   const issues: IssueListItem[] = issueRows.map((issue) => {
     const { reporter_id, ...issueData } = issue;
@@ -200,26 +160,15 @@ export const getAllIssues = async (
     };
   });
 
-
-  // Step 11: Return results
-
   return {
     issues,
     totalCount,
   };
 };
 
-
-// ==========================================
-// GET SINGLE ISSUE BY ID
-// ==========================================
-
 export const getIssueById = async (
   id: number
 ): Promise<IssueListItem | null> => {
-
-  // Step 1: Fetch issue by ID
-
   const issueResult = await pool.query<Issue>(
     `
       SELECT
@@ -240,15 +189,9 @@ export const getIssueById = async (
 
   const issue = issueResult.rows[0];
 
-
-  // Step 2: Check if issue exists
-
   if (!issue) {
     return null;
   }
-
-
-  // Step 3: Fetch reporter information separately
 
   const reporterResult = await pool.query<IssueReporter>(
     `
@@ -265,9 +208,6 @@ export const getIssueById = async (
 
   const reporter = reporterResult.rows[0] ?? null;
 
-
-  // Step 4: Return formatted issue with reporter
-
   const issueData = {
     id: issue.id,
     title: issue.title,
@@ -278,9 +218,83 @@ export const getIssueById = async (
     updated_at: issue.updated_at,
   };
 
-
   return {
     ...issueData,
     reporter,
   };
+};
+
+export const getIssueForUpdate = async (
+  id: number
+): Promise<Issue | null> => {
+  const result = await pool.query<Issue>(
+    `
+      SELECT
+        id,
+        title,
+        description,
+        type,
+        status,
+        reporter_id,
+        created_at,
+        updated_at
+      FROM issues
+      WHERE id = $1
+      LIMIT 1
+    `,
+    [id]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const updateIssue = async (
+  id: number,
+  input: UpdateIssueInput
+): Promise<Issue | null> => {
+  const setClauses: string[] = [];
+  const values: Array<string | number> = [];
+
+  if (input.title !== undefined) {
+    values.push(input.title);
+    setClauses.push(`title = $${values.length}`);
+  }
+
+  if (input.description !== undefined) {
+    values.push(input.description);
+    setClauses.push(`description = $${values.length}`);
+  }
+
+  if (input.type !== undefined) {
+    values.push(input.type);
+    setClauses.push(`type = $${values.length}`);
+  }
+
+  if (setClauses.length === 0) {
+    throw new Error("No fields provided for issue update");
+  }
+
+  values.push(id);
+
+  const idPosition = values.length;
+
+  const result = await pool.query<Issue>(
+    `
+      UPDATE issues
+      SET ${setClauses.join(", ")}
+      WHERE id = $${idPosition}
+      RETURNING
+        id,
+        title,
+        description,
+        type,
+        status,
+        reporter_id,
+        created_at,
+        updated_at
+    `,
+    values
+  );
+
+  return result.rows[0] ?? null;
 };
